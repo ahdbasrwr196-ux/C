@@ -1,0 +1,886 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>امسك القطة! - لعبة الجوائز والتحولات</title>
+    <!-- خط عربي عصري ومستدير -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* إعدادات الخط الأساسية والخلفية */
+        body {
+            font-family: 'Cairo', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            overflow: hidden;
+            background: linear-gradient(180deg, #e0f2fe 0%, #fef9c3 65%, #bbf7d0 100%);
+        }
+
+        /* خلفية الحديقة المرحة */
+        .garden-bg {
+            position: relative;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.8) 0%, transparent 15%),
+                radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.8) 0%, transparent 20%),
+                radial-gradient(circle at 50% 10%, rgba(253, 224, 71, 0.4) 0%, transparent 25%);
+            overflow: hidden;
+        }
+
+        /* عشب وتفاصيل في الأسفل */
+        .grass-hill {
+            position: absolute;
+            bottom: -30px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* حركة القطة */
+        #cat-target {
+            position: absolute;
+            width: 110px;
+            height: 110px;
+            cursor: pointer;
+            z-index: 20;
+            transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                        top 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+            -webkit-tap-highlight-color: transparent;
+            filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.15));
+        }
+
+        #cat-target:active {
+            transform: scale(0.82);
+        }
+
+        /* حركة تنفس/قفز خفيفة للقطة */
+        .cat-idle-bounce {
+            animation: idleBounce 1.4s ease-in-out infinite;
+        }
+
+        @keyframes idleBounce {
+            0%, 100% { transform: translateY(0px) rotate(-2deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        /* توهج خاص بقطة الفضاء الأسطورية */
+        .cosmic-glow {
+            animation: cosmicPulse 2s linear infinite;
+        }
+
+        @keyframes cosmicPulse {
+            0% { filter: drop-shadow(0 0 12px #c084fc) drop-shadow(0 0 20px #38bdf8); }
+            33% { filter: drop-shadow(0 0 14px #f472b6) drop-shadow(0 0 22px #facc15); }
+            66% { filter: drop-shadow(0 0 14px #4ade80) drop-shadow(0 0 22px #818cf8); }
+            100% { filter: drop-shadow(0 0 12px #c084fc) drop-shadow(0 0 20px #38bdf8); }
+        }
+
+        /* نص +1 العائم */
+        .floating-text {
+            position: absolute;
+            font-weight: 900;
+            font-size: 1.75rem;
+            pointer-events: none;
+            z-index: 40;
+            animation: floatUp 0.8s ease-out forwards;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, -20%) scale(0.8); }
+            50% { opacity: 1; transform: translate(-50%, -70%) scale(1.25); }
+            100% { opacity: 0; transform: translate(-50%, -120%) scale(1); }
+        }
+
+        /* الجزيئات المتطايرة عند الإمساك بالقطة */
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 35;
+            animation: particleBurst 0.65s ease-out forwards;
+        }
+
+        @keyframes particleBurst {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.2); }
+        }
+
+        /* إشعار الترقية / فتح قطة جديدة */
+        .toast-show {
+            animation: toastSlideIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .toast-hide {
+            animation: toastSlideOut 0.4s ease-in forwards;
+        }
+
+        @keyframes toastSlideIn {
+            0% { opacity: 0; transform: translate(-50%, -100px) scale(0.8); }
+            100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+
+        @keyframes toastSlideOut {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -60px) scale(0.85); }
+        }
+
+        /* أزرار بلمسة ثلاثية الأبعاد لطيفة */
+        .btn-bubble {
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+            transition: all 0.1s ease;
+        }
+        .btn-bubble:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* شريط التمرير للمجموعة */
+        .collection-scroll::-webkit-scrollbar {
+            height: 4px;
+        }
+        .collection-scroll::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.15);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between p-2 sm:p-4">
+
+    <!-- إشعار فتح قطة جديدة (يظهر في الأعلى) -->
+    <div id="unlock-toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none">
+        <div class="bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500 p-1 rounded-3xl shadow-2xl">
+            <div class="bg-white/95 backdrop-blur-sm px-6 py-3 rounded-[20px] flex items-center gap-3">
+                <div id="toast-icon" class="w-12 h-12 flex items-center justify-center text-3xl animate-bounce">🎉</div>
+                <div class="text-right">
+                    <div class="text-xs font-bold text-purple-600">مبروك! فتحت قطة جديدة!</div>
+                    <div id="toast-title" class="text-lg font-black text-slate-800">القطة البيضاء الأنيقة</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- الشريط العلوي: النقاط، التتابع، وأزرار التحكم -->
+    <header class="w-full max-w-4xl mx-auto z-30">
+        <div class="bg-white/85 backdrop-blur-md rounded-3xl p-3 sm:px-5 shadow-lg border-2 border-white flex flex-wrap items-center justify-between gap-2">
+            <!-- العنوان والنقاط -->
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-orange-400 to-amber-500 text-white px-4 py-1.5 rounded-2xl shadow-inner flex items-center gap-2">
+                    <span class="text-xl">🐾</span>
+                    <span class="text-xs sm:text-sm font-bold opacity-90">النقاط:</span>
+                    <span id="score-display" class="text-xl sm:text-2xl font-black">0</span>
+                </div>
+
+                <!-- مؤشر التتابع السريع (Combo) -->
+                <div id="combo-badge" class="hidden bg-gradient-to-r from-pink-500 to-rose-500 text-white px-3 py-1 rounded-2xl font-black text-sm shadow-md animate-pulse">
+                    🔥 x<span id="combo-count">2</span>
+                </div>
+            </div>
+
+            <!-- أزرار التحكم -->
+            <div class="flex items-center gap-2">
+                <button id="sound-btn" class="btn-bubble bg-sky-100 hover:bg-sky-200 text-sky-700 px-3 py-2 rounded-2xl font-bold text-sm flex items-center gap-1" title="تشغيل/كتم الصوت">
+                    <span id="sound-icon">🔊</span>
+                </button>
+                <button id="pause-btn" class="btn-bubble bg-amber-100 hover:bg-amber-200 text-amber-800 px-3 sm:px-4 py-2 rounded-2xl font-bold text-sm flex items-center gap-1">
+                    <span id="pause-icon">⏸️</span>
+                    <span id="pause-text" class="hidden sm:inline">إيقاف</span>
+                </button>
+                <button id="reset-btn" class="btn-bubble bg-rose-100 hover:bg-rose-200 text-rose-700 px-3 sm:px-4 py-2 rounded-2xl font-bold text-sm flex items-center gap-1">
+                    <span>🔄</span>
+                    <span class="hidden sm:inline">إعادة</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- شريط التقدم نحو الجائزة / التحول القادم -->
+        <div class="mt-2 bg-white/80 backdrop-blur-sm rounded-2xl px-4 py-2 shadow-sm border border-white flex items-center gap-3">
+            <span id="next-reward-label" class="text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap">
+                التحول القادم عند 5 نقاط
+            </span>
+            <div class="flex-1 h-4 bg-slate-200 rounded-full overflow-hidden shadow-inner p-0.5">
+                <div id="progress-bar" class="h-full bg-gradient-to-l from-emerald-400 via-teal-400 to-sky-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <span id="progress-fraction" class="text-xs font-black text-teal-700 whitespace-nowrap">0 / 5</span>
+        </div>
+    </header>
+
+    <!-- منطقة اللعب الرئيسية -->
+    <main id="game-area" class="garden-bg flex-1 w-full max-w-4xl mx-auto my-2 sm:my-3 rounded-[32px] border-4 border-white shadow-xl relative">
+        <!-- غيوم وزهور ديكورية في الخلفية -->
+        <div class="absolute top-6 right-8 text-5xl opacity-70 pointer-events-none select-none">☁️</div>
+        <div class="absolute top-12 left-12 text-4xl opacity-60 pointer-events-none select-none">☁️</div>
+        <div class="absolute bottom-6 right-10 text-3xl opacity-80 pointer-events-none select-none">🌷</div>
+        <div class="absolute bottom-8 left-14 text-3xl opacity-80 pointer-events-none select-none">🌼</div>
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 text-2xl opacity-75 pointer-events-none select-none">🦋</div>
+
+        <!-- تلال العشب -->
+        <div class="grass-hill w-64 h-28 bg-emerald-300/60 -right-10"></div>
+        <div class="grass-hill w-80 h-32 bg-green-300/50 left-1/4"></div>
+        <div class="grass-hill w-72 h-24 bg-emerald-400/40 -left-10"></div>
+
+        <!-- شاشة الإيقاف المؤقت -->
+        <div id="pause-overlay" class="hidden absolute inset-0 bg-slate-900/30 backdrop-blur-sm z-40 rounded-[28px] flex flex-col items-center justify-center gap-4">
+            <div class="bg-white/95 px-8 py-6 rounded-3xl shadow-2xl text-center border-2 border-amber-200">
+                <div class="text-5xl mb-2">😴</div>
+                <h2 class="text-2xl font-black text-slate-800 mb-4">اللعبة متوقفة مؤقتاً</h2>
+                <button id="resume-btn" class="btn-bubble bg-gradient-to-r from-emerald-400 to-teal-500 text-white px-8 py-3 rounded-2xl font-black text-lg">
+                    ▶️ استكمال اللعب
+                </button>
+            </div>
+        </div>
+
+        <!-- القطة القابلة للنقر/اللمس -->
+        <div id="cat-target" class="cat-idle-bounce" role="button" aria-label="امسك القطة">
+            <!-- يتم حقن الـ SVG الخاص بالقطة هنا ديناميكياً -->
+        </div>
+    </main>
+
+    <!-- الشريط السفلي: مجموعة القطط والتحولات المفتوحة -->
+    <footer class="w-full max-w-4xl mx-auto z-30">
+        <div class="bg-white/85 backdrop-blur-md rounded-3xl p-2.5 sm:px-4 shadow-lg border-2 border-white">
+            <div class="flex items-center justify-between mb-1.5 px-1">
+                <h3 class="text-xs sm:text-sm font-black text-slate-700 flex items-center gap-1.5">
+                    <span>🏆</span>
+                    <span>مجموعة القطط (اضغط للتبديل بين التحولات):</span>
+                </h3>
+                <span id="current-cat-name" class="text-xs sm:text-sm font-bold text-purple-700 bg-purple-100 px-3 py-0.5 rounded-full">
+                    القطة الكلاسيكية
+                </span>
+            </div>
+            <div id="cat-collection" class="collection-scroll flex items-center gap-2 overflow-x-auto pb-1">
+                <!-- يتم توليد بطاقات القطط هنا بواسطة JavaScript -->
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * بيانات جميع تحولات القطط (6 مظاهر مختلفة)
+         */
+        const CAT_SKINS = [
+            {
+                id: 0,
+                name: 'القطة الكلاسيكية',
+                required: 0,
+                color: '#f97316',
+                badgeBg: 'from-orange-200 to-amber-100',
+                emoji: '🐱',
+                particles: ['#fb923c', '#facc15', '#fed7aa', '#ffffff'],
+                svg: `
+                    <svg viewBox="0 0 120 120" class="w-full h-full">
+                        <!-- الذيل -->
+                        <path d="M90 88 Q112 72 104 52" stroke="#ea580c" stroke-width="10" stroke-linecap="round" fill="none"/>
+                        <!-- الجسم -->
+                        <ellipse cx="60" cy="84" rx="34" ry="26" fill="#fb923c"/>
+                        <ellipse cx="60" cy="88" rx="20" ry="16" fill="#ffedd5"/>
+                        <!-- الأذنان -->
+                        <polygon points="30,48 24,18 50,34" fill="#fb923c" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="90,48 96,18 70,34" fill="#fb923c" stroke="#ea580c" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="32,44 28,25 45,35" fill="#fda4af"/>
+                        <polygon points="88,44 92,25 75,35" fill="#fda4af"/>
+                        <!-- الرأس -->
+                        <ellipse cx="60" cy="54" rx="32" ry="27" fill="#fb923c"/>
+                        <!-- خطوط برتقالية على الجبهة -->
+                        <path d="M60 28 L60 39 M50 30 L52 38 M70 30 L68 38" stroke="#c2410c" stroke-width="3.5" stroke-linecap="round"/>
+                        <!-- العيون -->
+                        <circle cx="46" cy="52" r="5.5" fill="#1e293b"/>
+                        <circle cx="74" cy="52" r="5.5" fill="#1e293b"/>
+                        <circle cx="44" cy="50" r="2" fill="#ffffff"/>
+                        <circle cx="72" cy="50" r="2" fill="#ffffff"/>
+                        <!-- الخدود -->
+                        <ellipse cx="37" cy="60" rx="5" ry="3" fill="#fda4af" opacity="0.7"/>
+                        <ellipse cx="83" cy="60" rx="5" ry="3" fill="#fda4af" opacity="0.7"/>
+                        <!-- الأنف والفم -->
+                        <polygon points="56,59 64,59 60,64" fill="#f43f5e"/>
+                        <path d="M52 66 Q56 71 60 66 Q64 71 68 66" stroke="#7c2d12" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <!-- الشوارب -->
+                        <path d="M22 57 L36 59 M24 65 L37 63 M98 57 L84 59 M96 65 L83 63" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+                        <!-- الأقدام -->
+                        <ellipse cx="44" cy="106" rx="10" ry="6" fill="#ffedd5"/>
+                        <ellipse cx="76" cy="106" rx="10" ry="6" fill="#ffedd5"/>
+                    </svg>`
+            },
+            {
+                id: 1,
+                name: 'القطة البيضاء الأنيقة',
+                required: 5,
+                color: '#ec4899',
+                badgeBg: 'from-pink-100 to-rose-50',
+                emoji: '🎀',
+                particles: ['#f472b6', '#fbcfe8', '#ffffff', '#f9a8d4'],
+                svg: `
+                    <svg viewBox="0 0 120 120" class="w-full h-full">
+                        <!-- الذيل -->
+                        <path d="M90 88 Q114 70 106 48" stroke="#e2e8f0" stroke-width="11" stroke-linecap="round" fill="none"/>
+                        <!-- الجسم -->
+                        <ellipse cx="60" cy="84" rx="34" ry="26" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                        <!-- الأذنان -->
+                        <polygon points="30,48 24,18 50,34" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="90,48 96,18 70,34" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="32,44 28,25 45,35" fill="#fbcfe8"/>
+                        <polygon points="88,44 92,25 75,35" fill="#fbcfe8"/>
+                        <!-- الرأس -->
+                        <ellipse cx="60" cy="54" rx="32" ry="27" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                        <!-- فيونكة وردية أنيقة -->
+                        <g transform="translate(76, 26) rotate(22)">
+                            <polygon points="0,0 -14,-9 -14,9" fill="#ec4899"/>
+                            <polygon points="0,0 14,-9 14,9" fill="#ec4899"/>
+                            <circle cx="0" cy="0" r="4.5" fill="#be185d"/>
+                        </g>
+                        <!-- العيون اللامعة -->
+                        <circle cx="46" cy="52" r="5.5" fill="#0ea5e9"/>
+                        <circle cx="74" cy="52" r="5.5" fill="#0ea5e9"/>
+                        <circle cx="46" cy="52" r="3" fill="#0f172a"/>
+                        <circle cx="74" cy="52" r="3" fill="#0f172a"/>
+                        <circle cx="44" cy="49.5" r="2" fill="#ffffff"/>
+                        <circle cx="72" cy="49.5" r="2" fill="#ffffff"/>
+                        <!-- الخدود -->
+                        <ellipse cx="36" cy="60" rx="5.5" ry="3.2" fill="#f9a8d4" opacity="0.8"/>
+                        <ellipse cx="84" cy="60" rx="5.5" ry="3.2" fill="#f9a8d4" opacity="0.8"/>
+                        <!-- الأنف والفم -->
+                        <polygon points="56,59 64,59 60,64" fill="#f472b6"/>
+                        <path d="M52 66 Q56 71 60 66 Q64 71 68 66" stroke="#64748b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <!-- الشوارب -->
+                        <path d="M22 57 L36 59 M24 65 L37 63 M98 57 L84 59 M96 65 L83 63" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                        <!-- الأقدام -->
+                        <ellipse cx="44" cy="106" rx="10" ry="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <ellipse cx="76" cy="106" rx="10" ry="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                    </svg>`
+            },
+            {
+                id: 2,
+                name: 'القطة السوداء الغامضة',
+                required: 12,
+                color: '#334155',
+                badgeBg: 'from-slate-300 to-slate-200',
+                emoji: '😎',
+                particles: ['#38bdf8', '#94a3b8', '#0f172a', '#fde047'],
+                svg: `
+                    <svg viewBox="0 0 120 120" class="w-full h-full">
+                        <!-- الذيل -->
+                        <path d="M90 88 Q112 72 104 52" stroke="#1e293b" stroke-width="10" stroke-linecap="round" fill="none"/>
+                        <!-- الجسم -->
+                        <ellipse cx="60" cy="84" rx="34" ry="26" fill="#1e293b"/>
+                        <ellipse cx="60" cy="88" rx="16" ry="12" fill="#334155"/>
+                        <!-- الأذنان -->
+                        <polygon points="30,48 24,18 50,34" fill="#1e293b"/>
+                        <polygon points="90,48 96,18 70,34" fill="#1e293b"/>
+                        <polygon points="32,44 28,25 45,35" fill="#475569"/>
+                        <polygon points="88,44 92,25 75,35" fill="#475569"/>
+                        <!-- الرأس -->
+                        <ellipse cx="60" cy="54" rx="32" ry="27" fill="#0f172a"/>
+                        <!-- نظارات شمسية عصرية -->
+                        <g>
+                            <rect x="33" y="43" width="23" height="16" rx="5" fill="#020617" stroke="#38bdf8" stroke-width="2.5"/>
+                            <rect x="64" y="43" width="23" height="16" rx="5" fill="#020617" stroke="#38bdf8" stroke-width="2.5"/>
+                            <path d="M56 49 L64 49" stroke="#38bdf8" stroke-width="2.5"/>
+                            <line x1="37" y1="47" x2="43" y2="54" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+                            <line x1="68" y1="47" x2="74" y2="54" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+                        </g>
+                        <!-- الأنف والفم الواثق -->
+                        <polygon points="56,62 64,62 60,66" fill="#94a3b8"/>
+                        <path d="M54 70 Q62 73 68 68" stroke="#e2e8f0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <!-- الشوارب -->
+                        <path d="M22 57 L36 59 M24 65 L37 63 M98 57 L84 59 M96 65 L83 63" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+                        <!-- الأقدام -->
+                        <ellipse cx="44" cy="106" rx="10" ry="6" fill="#1e293b"/>
+                        <ellipse cx="76" cy="106" rx="10" ry="6" fill="#1e293b"/>
+                    </svg>`
+            },
+            {
+                id: 3,
+                name: 'القطة الملكية',
+                required: 20,
+                color: '#eab308',
+                badgeBg: 'from-amber-200 to-yellow-100',
+                emoji: '👑',
+                particles: ['#facc15', '#fbbf24', '#c084fc', '#fef08a'],
+                svg: `
+                    <svg viewBox="0 0 120 120" class="w-full h-full">
+                        <!-- الذيل -->
+                        <path d="M90 88 Q112 72 104 52" stroke="#d97706" stroke-width="10" stroke-linecap="round" fill="none"/>
+                        <!-- وشاح ملكي -->
+                        <ellipse cx="60" cy="84" rx="34" ry="26" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+                        <path d="M32 76 Q60 95 88 76 L86 98 Q60 112 34 98 Z" fill="#9333ea"/>
+                        <path d="M32 76 Q60 95 88 76" stroke="#facc15" stroke-width="4" fill="none"/>
+                        <!-- الأذنان -->
+                        <polygon points="30,48 24,18 50,34" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="90,48 96,18 70,34" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
+                        <polygon points="32,44 28,25 45,35" fill="#fde047"/>
+                        <polygon points="88,44 92,25 75,35" fill="#fde047"/>
+                        <!-- الرأس -->
+                        <ellipse cx="60" cy="54" rx="32" ry="27" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+                        <!-- التاج الذهبي -->
+                        <g transform="translate(60, 22)">
+                            <polygon points="-20,10 -24,-10 -8,0 0,-16 8,0 24,-10 20,10" fill="#facc15" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+                            <circle cx="0" cy="-16" r="3" fill="#ef4444"/>
+                            <circle cx="-24" cy="-10" r="2.5" fill="#3b82f6"/>
+                            <circle cx="24" cy="-10" r="2.5" fill="#3b82f6"/>
+                            <circle cx="0" cy="4" r="3" fill="#ec4899"/>
+                        </g>
+                        <!-- العيون -->
+                        <circle cx="46" cy="54" r="5.5" fill="#7e22ce"/>
+                        <circle cx="74" cy="54" r="5.5" fill="#7e22ce"/>
+                        <circle cx="46" cy="54" r="3" fill="#1e293b"/>
+                        <circle cx="74" cy="54" r="3" fill="#1e293b"/>
+                        <circle cx="44" cy="51.5" r="2" fill="#ffffff"/>
+                        <circle cx="72" cy="51.5" r="2" fill="#ffffff"/>
+                        <!-- الأنف والفم -->
+                        <polygon points="56,61 64,61 60,65" fill="#f43f5e"/>
+                        <path d="M52 67 Q56 72 60 67 Q64 72 68 67" stroke="#78350f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <!-- الأقدام -->
+                        <ellipse cx="44" cy="106" rx="10" ry="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+                        <ellipse cx="76" cy="106" rx="10" ry="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+                    </svg>`
+            },
+            {
+                id: 4,
+                name: 'قطة النينجا',
+                required: 30,
+                color: '#ef4444',
+                badgeBg: 'from-red-200 to-slate-200',
+                emoji: '🥷',
+                particles: ['#ef4444', '#1e293b', '#94a3b8', '#fca5a5'],
+                svg: `
+                    <svg viewBox="0 0 120 120" class="w-full h-full">
+                        <!-- الذيل -->
+                        <path d="M90 88 Q112 72 104 52" stroke="#1e293b" stroke-width="10" stroke-linecap="round" fill="none"/>
+                        <!-- أطراف عصابة الرأس الحمراء -->
+                        <path d="M88 38 Q108 32 114 44" stroke="#ef4444" stroke-width="7" stroke-linecap="round" fill="none"/>
+                        <path d="M90 42 Q106 46 112 58" stroke="#dc2626" stroke-width="6" stroke-linecap="round" fill="none"/>
+                        <!-- الجسم -->
+                        <ellipse cx="60" cy="84" rx="34" ry="26" fill="#1e293b"/>
+                        <!-- حزام أحمر -->
+                        <rect x="30" y="82" width="60" height="9" rx="4" fill="#ef4444"/>
+                        <!-- الأذنان -->
+                        <polygon points="30,48 24,18 50,34" fill="#1e293b"/>
+                        <polygon points="90,48 96,18 70,34" fill="#1e293b"/>
+                        <!-- الرأس -->
+                        <ellipse cx="60" cy="54" rx="32" ry="27" fill="#0f172a"/>
+                        <!-- عصابة النينجا الحمراء -->
+                        <path d="M29 44 Q60 36 91 44 L90 34 Q60 26 30 34 Z" fill="#ef4444"/>
+                        <rect x="48" y="31" width="24" height="10" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                        <circle cx="60" cy="36" r="2.5" fill="#1e293b"/>
+                        <!-- العيون الحادة -->
+                        <path d="M36 52 L53 55 L38 59 Z" fill="#fef08a"/>
+                        <path d="M84 52 L67 55 L82 59 Z" fill="#fef08a"/>
+                        <circle cx="46" cy="55" r="2.5" fill="#0f172a"/>
+                        <circle cx="74" cy="55" r="2.5" fill="#0f172a"/>
+                        <!-- قناع النينجا السفلي -->
+                        <path d="M29 60 Q60 72 91 60 Q85 80 60 80 Q35 80 29 60 Z" fill="#334155"/>
+                        <!-- الأقدام -->
+                        <ellipse cx="44" cy="106" rx="10" ry="6" fill="#0f172a"/>
+                        <ellipse cx="76" cy="106" rx="10" ry="6" fill="#0f172a"/>
+                    </svg>`
+            },
+            {
+                id: 5,
+                name: 'قطة الفضاء الأسطورية',
+                required: 45,
+                color: '#8b5cf6',
+                badgeBg: 'from-purple-300 via-pink-200 to-sky-200',
+                emoji: '🌌',
+                isCosmic: true,
+                particles: ['#c084fc', '#38bdf8', '#facc15', '#4ade80', '#f472b6'],
+                svg: `
+                    <svg viewBox="0 0 120 120" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="cosmicGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#6366f1"/>
+                                <stop offset="50%" style="stop-color:#ec4899"/>
+                                <stop offset="100%" style="stop-color:#06b6d4"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- هالة نجمية -->
+                        <circle cx="60" cy="60" r="52" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="6 6" opacity="0.7"/>
+                        <!-- الذيل -->
+                        <path d="M90 88 Q114 70 106 48" stroke="url(#cosmicGrad)" stroke-width="11" stroke-linecap="round" fill="none"/>
+                        <!-- الجسم -->
+                        <ellipse cx="60" cy="84" rx="34" ry="26" fill="url(#cosmicGrad)"/>
+                        <!-- نجوم على الجسم -->
+                        <text x="45" y="92" font-size="12" fill="#fde047">✦</text>
+                        <text x="66" y="88" font-size="10" fill="#ffffff">★</text>
+                        <!-- الأذنان -->
+                        <polygon points="30,48 24,18 50,34" fill="url(#cosmicGrad)"/>
+                        <polygon points="90,48 96,18 70,34" fill="url(#cosmicGrad)"/>
+                        <polygon points="32,44 28,25 45,35" fill="#fde047"/>
+                        <polygon points="88,44 92,25 75,35" fill="#fde047"/>
+                        <!-- الرأس -->
+                        <ellipse cx="60" cy="54" rx="32" ry="27" fill="url(#cosmicGrad)"/>
+                        <!-- نجوم متلألئة على الجبهة -->
+                        <text x="53" y="38" font-size="14" fill="#fde047">✦</text>
+                        <!-- العيون المجرّية -->
+                        <circle cx="46" cy="53" r="6" fill="#fef08a"/>
+                        <circle cx="74" cy="53" r="6" fill="#fef08a"/>
+                        <circle cx="46" cy="53" r="3" fill="#4f46e5"/>
+                        <circle cx="74" cy="53" r="3" fill="#4f46e5"/>
+                        <circle cx="44" cy="51" r="2" fill="#ffffff"/>
+                        <circle cx="72" cy="51" r="2" fill="#ffffff"/>
+                        <!-- الأنف والفم السعيد -->
+                        <polygon points="56,61 64,61 60,65" fill="#38bdf8"/>
+                        <path d="M52 67 Q56 72 60 67 Q64 72 68 67" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <!-- الأقدام -->
+                        <ellipse cx="44" cy="106" rx="10" ry="6" fill="#818cf8"/>
+                        <ellipse cx="76" cy="106" rx="10" ry="6" fill="#f472b6"/>
+                    </svg>`
+            }
+        ];
+
+        // حالة اللعبة
+        let score = 0;
+        let currentSkinId = 0;
+        let unlockedSkins = new Set([0]);
+        let isPaused = false;
+        let soundEnabled = true;
+        let moveTimer = null;
+        let lastCatchTime = 0;
+        let comboCount = 1;
+        let toastTimeout = null;
+
+        // عناصر DOM
+        const gameArea = document.getElementById('game-area');
+        const catTarget = document.getElementById('cat-target');
+        const scoreDisplay = document.getElementById('score-display');
+        const comboBadge = document.getElementById('combo-badge');
+        const comboCountEl = document.getElementById('combo-count');
+        const progressBar = document.getElementById('progress-bar');
+        const progressFraction = document.getElementById('progress-fraction');
+        const nextRewardLabel = document.getElementById('next-reward-label');
+        const catCollection = document.getElementById('cat-collection');
+        const currentCatName = document.getElementById('current-cat-name');
+        const unlockToast = document.getElementById('unlock-toast');
+        const toastTitle = document.getElementById('toast-title');
+        const toastIcon = document.getElementById('toast-icon');
+        const pauseBtn = document.getElementById('pause-btn');
+        const pauseIcon = document.getElementById('pause-icon');
+        const pauseText = document.getElementById('pause-text');
+        const pauseOverlay = document.getElementById('pause-overlay');
+        const resumeBtn = document.getElementById('resume-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const soundBtn = document.getElementById('sound-btn');
+        const soundIcon = document.getElementById('sound-icon');
+
+        // سياق الصوت (Web Audio API) لتوليد أصوات لطيفة دون ملفات خارجية
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // صوت إمساك لطيف بالقطة
+        function playCatchSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            // نغمة "مياو / بوب" مبهجة
+            const baseFreq = 480 + Math.min(comboCount * 40, 280);
+            osc.frequency.setValueAtTime(baseFreq, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.6, now + 0.12);
+
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+        }
+
+        // صوت احتفالي عند فتح قطة جديدة
+        function playUnlockSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+            notes.forEach((freq, i) => {
+                const now = audioCtx.currentTime + i * 0.1;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            });
+        }
+
+        // تطبيق مظهر القطة الحالي
+        function applyCatSkin(skinId) {
+            const skin = CAT_SKINS[skinId];
+            if (!skin) return;
+            currentSkinId = skinId;
+            catTarget.innerHTML = skin.svg;
+            currentCatName.textContent = skin.name;
+            if (skin.isCosmic) {
+                catTarget.classList.add('cosmic-glow');
+            } else {
+                catTarget.classList.remove('cosmic-glow');
+            }
+            renderCollection();
+        }
+
+        // رسم شريط مجموعة القطط في الأسفل
+        function renderCollection() {
+            catCollection.innerHTML = '';
+            CAT_SKINS.forEach(skin => {
+                const isUnlocked = unlockedSkins.has(skin.id);
+                const isSelected = currentSkinId === skin.id;
+
+                const card = document.createElement('button');
+                card.className = `flex-shrink-0 flex flex-col items-center justify-center px-3 py-1.5 rounded-2xl border-2 transition-all min-w-[82px] ${
+                    isUnlocked
+                        ? `bg-gradient-to-br ${skin.badgeBg} cursor-pointer ${isSelected ? 'border-purple-600 scale-105 shadow-md ring-2 ring-purple-300' : 'border-white hover:scale-105 opacity-90 hover:opacity-100'}`
+                        : 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed grayscale'
+                }`;
+
+                card.innerHTML = `
+                    <div class="text-2xl leading-none mb-0.5">${isUnlocked ? skin.emoji : '🔒'}</div>
+                    <div class="text-[10px] font-black text-slate-800 whitespace-nowrap truncate max-w-[74px]">
+                        ${isUnlocked ? skin.name.replace('القطة ', '') : skin.required + ' نقطة'}
+                    </div>
+                `;
+
+                if (isUnlocked) {
+                    card.addEventListener('click', () => {
+                        applyCatSkin(skin.id);
+                        playCatchSound();
+                    });
+                }
+                catCollection.appendChild(card);
+            });
+        }
+
+        // تحديث شريط التقدم نحو التحول القادم
+        function updateProgress() {
+            const nextSkin = CAT_SKINS.find(s => !unlockedSkins.has(s.id));
+            if (!nextSkin) {
+                nextRewardLabel.textContent = '🎉 أحسنت! فتحت جميع القطط الأسطورية!';
+                progressBar.style.width = '100%';
+                progressFraction.textContent = `${score} / ∞`;
+                return;
+            }
+
+            const prevSkin = CAT_SKINS[nextSkin.id - 1];
+            const start = prevSkin ? prevSkin.required : 0;
+            const target = nextSkin.required;
+            const currentInTier = Math.max(0, score - start);
+            const neededInTier = target - start;
+            const percent = Math.min(100, Math.round((currentInTier / neededInTier) * 100));
+
+            nextRewardLabel.textContent = `التالي: ${nextSkin.emoji} عند ${target} نقطة`;
+            progressBar.style.width = `${percent}%`;
+            progressFraction.textContent = `${score} / ${target}`;
+        }
+
+        // إظهار إشعار احتفالي بفتح قطة جديدة
+        function showUnlockToast(skin) {
+            toastIcon.textContent = skin.emoji;
+            toastTitle.textContent = skin.name;
+            unlockToast.classList.remove('hidden', 'toast-hide');
+            unlockToast.classList.add('toast-show');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                unlockToast.classList.remove('toast-show');
+                unlockToast.classList.add('toast-hide');
+                setTimeout(() => unlockToast.classList.add('hidden'), 400);
+            }, 3000);
+        }
+
+        // تحريك القطة لمكان عشوائي داخل منطقة اللعب
+        function moveCatRandomly() {
+            const rect = gameArea.getBoundingClientRect();
+            const catSize = window.innerWidth < 640 ? 95 : 110;
+            catTarget.style.width = `${catSize}px`;
+            catTarget.style.height = `${catSize}px`;
+
+            const maxLeft = Math.max(10, rect.width - catSize - 16);
+            const maxTop = Math.max(10, rect.height - catSize - 24);
+
+            const randomLeft = Math.floor(Math.random() * maxLeft) + 8;
+            const randomTop = Math.floor(Math.random() * maxTop) + 8;
+
+            catTarget.style.left = `${randomLeft}px`;
+            catTarget.style.top = `${randomTop}px`;
+        }
+
+        // جدولة حركة القطة التلقائية (تزداد سرعتها مع زيادة النقاط)
+        function scheduleNextMove() {
+            if (moveTimer) clearTimeout(moveTimer);
+            if (isPaused) return;
+
+            // السرعة تزداد تدريجياً من 1.8 ثانية حتى 0.75 ثانية كحد أقصى للسرعة
+            const interval = Math.max(750, 1800 - score * 22);
+            moveTimer = setTimeout(() => {
+                if (!isPaused) {
+                    moveCatRandomly();
+                    scheduleNextMove();
+                }
+            }, interval);
+        }
+
+        // تأثير الجزيئات المتطايرة والنص العائم (+1)
+        function spawnCatchEffects(x, y, skin) {
+            // نص +1 عائم
+            const textEl = document.createElement('div');
+            textEl.className = 'floating-text';
+            textEl.style.left = `${x}px`;
+            textEl.style.top = `${y}px`;
+            textEl.style.color = skin.color;
+            textEl.textContent = comboCount >= 3 ? `+1 🔥` : '+1';
+            gameArea.appendChild(textEl);
+            setTimeout(() => textEl.remove(), 800);
+
+            // جزيئات ملونة
+            const particleCount = 10;
+            for (let i = 0; i < particleCount; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                const size = Math.random() * 10 + 6;
+                p.style.width = `${size}px`;
+                p.style.height = `${size}px`;
+                p.style.left = `${x}px`;
+                p.style.top = `${y}px`;
+                p.style.backgroundColor = skin.particles[i % skin.particles.length];
+
+                const angle = (Math.PI * 2 * i) / particleCount + (Math.random() - 0.5) * 0.4;
+                const dist = 45 + Math.random() * 45;
+                p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+
+                gameArea.appendChild(p);
+                setTimeout(() => p.remove(), 650);
+            }
+        }
+
+        // حدث الإمساك بالقطة (نقر أو لمس)
+        function handleCatch(e) {
+            if (isPaused) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            // حساب التتابع السريع (Combo)
+            const now = Date.now();
+            if (now - lastCatchTime < 1300) {
+                comboCount = Math.min(10, comboCount + 1);
+            } else {
+                comboCount = 1;
+            }
+            lastCatchTime = now;
+
+            if (comboCount >= 2) {
+                comboCountEl.textContent = comboCount;
+                comboBadge.classList.remove('hidden');
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+
+            // زيادة النقاط
+            score++;
+            scoreDisplay.textContent = score;
+            playCatchSound();
+
+            // حساب موقع التأثير بالنسبة لمنطقة اللعب
+            const areaRect = gameArea.getBoundingClientRect();
+            const catRect = catTarget.getBoundingClientRect();
+            const effectX = catRect.left - areaRect.left + catRect.width / 2;
+            const effectY = catRect.top - areaRect.top + catRect.height / 2;
+            spawnCatchEffects(effectX, effectY, CAT_SKINS[currentSkinId]);
+
+            // التحقق من فتح تحول جديد للقطة
+            CAT_SKINS.forEach(skin => {
+                if (score >= skin.required && !unlockedSkins.has(skin.id)) {
+                    unlockedSkins.add(skin.id);
+                    applyCatSkin(skin.id);
+                    playUnlockSound();
+                    showUnlockToast(skin);
+                }
+            });
+
+            updateProgress();
+            moveCatRandomly();
+            scheduleNextMove();
+        }
+
+        // إيقاف واستكمال اللعبة
+        function togglePause() {
+            isPaused = !isPaused;
+            if (isPaused) {
+                pauseOverlay.classList.remove('hidden');
+                pauseIcon.textContent = '▶️';
+                pauseText.textContent = 'استكمال';
+                if (moveTimer) clearTimeout(moveTimer);
+            } else {
+                pauseOverlay.classList.add('hidden');
+                pauseIcon.textContent = '⏸️';
+                pauseText.textContent = 'إيقاف';
+                moveCatRandomly();
+                scheduleNextMove();
+            }
+        }
+
+        // إعادة ضبط اللعبة
+        function resetGame() {
+            score = 0;
+            comboCount = 1;
+            unlockedSkins = new Set([0]);
+            isPaused = false;
+            scoreDisplay.textContent = '0';
+            comboBadge.classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            pauseIcon.textContent = '⏸️';
+            pauseText.textContent = 'إيقاف';
+            applyCatSkin(0);
+            updateProgress();
+            moveCatRandomly();
+            scheduleNextMove();
+        }
+
+        // ربط الأحداث
+        catTarget.addEventListener('pointerdown', handleCatch);
+        pauseBtn.addEventListener('click', togglePause);
+        resumeBtn.addEventListener('click', togglePause);
+        resetBtn.addEventListener('click', resetGame);
+        soundBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        // إعادة ضبط موقع القطة عند تغيير حجم الشاشة
+        window.addEventListener('resize', () => {
+            if (!isPaused) moveCatRandomly();
+        });
+
+        // بدء اللعبة عند تحميل الصفحة
+        window.onload = () => {
+            applyCatSkin(0);
+            updateProgress();
+            moveCatRandomly();
+            scheduleNextMove();
+        };
+    </script>
+</body>
+</html>
+```
